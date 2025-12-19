@@ -18,6 +18,8 @@ import { ActionBar } from "./components/ActionBar"
 import { EmptyState } from "./components/EmptyState"
 import { AddFolderDialog } from "./components/AddFolderDialog"
 import { RenameDialog } from "./components/RenameDialog"
+import { CustomizeDialog } from "./components/CustomizeDialog"
+
 
 // Utils & Types
 import { buildNestedTree, flattenTree } from "./lib/tree-utils"
@@ -42,6 +44,9 @@ export default function App() {
   const [renameValue, setRenameValue] = useState("")
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null)
   const [parentFolderId, setParentFolderId] = useState<string>("root")
+  const [customizeOpen, setCustomizeOpen] = useState(false)
+  const [customizingItem, setCustomizingItem] = useState<{ id: string; color?: string; icon?: string } | null>(null)
+
 
   // System theme detection
   useEffect(() => {
@@ -76,8 +81,11 @@ export default function App() {
           id,
           name: item.name,
           path: item.path || undefined,
+          description: item.description || undefined,
           children: item.children || [],
           isFolder: item.is_folder,
+          color: item.color,
+          icon: item.icon,
         }
       })
 
@@ -109,8 +117,11 @@ export default function App() {
           id,
           name: item.name,
           path: item.path,
+          description: item.description,
           children: item.children || [],
           is_folder: item.isFolder,
+          color: item.color,
+          icon: item.icon,
         }
       })
 
@@ -309,6 +320,38 @@ export default function App() {
     saveSettings({ ...settings, default_editor: value })
   }
 
+  const handleUpdateDescription = async (id: string, description: string) => {
+    const newItems = {
+      ...items,
+      [id]: {
+        ...items[id],
+        description: description || undefined,
+      },
+    }
+    setItems(newItems)
+    await saveData(newItems)
+  }
+
+  const handleUpdateCustomization = async (id: string, color?: string, icon?: string) => {
+    const newItems = {
+      ...items,
+      [id]: {
+        ...items[id],
+        color: color || undefined,
+        icon: icon || undefined,
+      },
+    }
+    setItems(newItems)
+    await saveData(newItems)
+    setCustomizeOpen(false)
+    setCustomizingItem(null)
+  }
+
+  const openCustomizeDialog = (id: string, color?: string, icon?: string) => {
+    setCustomizingItem({ id, color, icon })
+    setCustomizeOpen(true)
+  }
+
   if (!isLoaded) {
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-background">
@@ -347,6 +390,8 @@ export default function App() {
                   onAddProject={handleAddProject}
                   onOpenEditor={openInEditor}
                   onOpenExplorer={openInExplorer}
+                  onUpdateDescription={handleUpdateDescription}
+                  onCustomize={openCustomizeDialog}
                   settings={settings}
                 />
               </div>
@@ -385,6 +430,14 @@ export default function App() {
         value={renameValue}
         setValue={setRenameValue}
         onConfirm={handleRename}
+      />
+
+      <CustomizeDialog
+        open={customizeOpen}
+        onOpenChange={setCustomizeOpen}
+        initialColor={customizingItem?.color}
+        initialIcon={customizingItem?.icon}
+        onConfirm={(color, icon) => customizingItem && handleUpdateCustomization(customizingItem.id, color, icon)}
       />
     </div>
   )

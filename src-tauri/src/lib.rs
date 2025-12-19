@@ -9,7 +9,11 @@ use tauri::Manager;
 pub struct ProjectItem {
     pub id: String,
     pub name: String,
+    #[serde(default)]
     pub path: Option<String>,
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(default)]
     pub children: Option<Vec<String>>,
     pub is_folder: bool,
 }
@@ -72,6 +76,7 @@ fn load_projects(app: tauri::AppHandle) -> Result<ProjectData, String> {
                 id: "root".to_string(),
                 name: "Projects".to_string(),
                 path: None,
+                description: None,
                 children: Some(vec![]),
                 is_folder: true,
             },

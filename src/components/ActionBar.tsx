@@ -40,38 +40,38 @@ export function ActionBar({
           New Folder
         </Button>
         <div className="flex items-center gap-5">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onAddProject}
-          className="gap-2 h-9 px-3"
-        >
-          <Plus className="h-4 w-4" />
-          Add Project
-        </Button>
-        <Tabs
-          value={selectedEditor}
-          onValueChange={(value) => onSelectEditor(value as EditorValue)}
-          className="w-full sm:max-w-32"
-        >
-          <TabsList className="h-auto flex items-center justify-center gap-1">
-            {editorOptions.map((editor) => (
-              <TabsTrigger
-                key={editor.value}
-                value={editor.value}
-                className="cursor-pointer flex flex-col h-8 w-12 gap-1 px-1 py-1 text-xs leading-tight"
-                aria-label={editor.label}
-              >
-                <img
-                  src={editor.logo}
-                  alt=""
-                  className="h-5! w-5! object-contain"
-                  aria-hidden="true"
-                />
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onAddProject}
+            className="gap-2 h-9 px-3"
+          >
+            <Plus className="h-4 w-4" />
+            Add Project
+          </Button>
+          <Tabs
+            value={selectedEditor}
+            onValueChange={(value) => onSelectEditor(value as EditorValue)}
+            className="w-full sm:max-w-32"
+          >
+            <TabsList className="h-auto flex items-center justify-center gap-1">
+              {editorOptions.map((editor) => (
+                <TabsTrigger
+                  key={editor.value}
+                  value={editor.value}
+                  className="cursor-pointer flex flex-col h-8 w-12 gap-1 px-1 py-1 text-xs leading-tight"
+                  aria-label={editor.label}
+                >
+                  <img
+                    src={editor.logo}
+                    alt=""
+                    className="h-5! w-5! object-contain"
+                    aria-hidden="true"
+                  />
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
         </div>
       </div>
     </div>

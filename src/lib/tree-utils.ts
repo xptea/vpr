@@ -12,8 +12,11 @@ export function buildNestedTree(
             id: item.id,
             name: item.name,
             path: item.path,
+            description: item.description,
             isFolder: item.isFolder,
             children: item.isFolder ? buildNestedTree(items, item.children) : [],
+            color: item.color,
+            icon: item.icon,
         })
     }
     return result
@@ -38,8 +41,11 @@ export function flattenTree(
             id: item.id,
             name: item.name,
             path: item.path,
+            description: item.description,
             isFolder: item.isFolder,
             children: item.children.map((child) => child.id),
+            color: item.color,
+            icon: item.icon,
         }
 
         if (item.isFolder && item.children.length > 0) {

@@ -29,7 +29,9 @@ import {
     ExternalLink,
     ChevronRight,
     ChevronDown,
+    Palette,
 } from "lucide-react"
+import * as LucideIcons from "lucide-react"
 import {
     ContextMenu,
     ContextMenuContent,
@@ -40,6 +42,7 @@ import {
     ContextMenuSubTrigger,
     ContextMenuTrigger,
 } from "@/components/ui/context-menu"
+
 import { cn } from "@/lib/utils"
 import { SortableTreeItem, AppSettings } from "../types"
 
@@ -57,6 +60,8 @@ interface SortableTreeProps {
     onAddProject: (parentId: string) => void
     onOpenEditor: (path: string, editor: string) => void
     onOpenExplorer: (path: string) => void
+    onUpdateDescription: (id: string, description: string) => void
+    onCustomize: (id: string, color?: string, icon?: string) => void
     settings: AppSettings
 }
 
@@ -215,6 +220,8 @@ function TreeItemContent({
     onAddProject,
     onOpenEditor,
     onOpenExplorer,
+    onUpdateDescription,
+    onCustomize,
     settings,
     showContextMenu = true,
 }: {
@@ -229,12 +236,47 @@ function TreeItemContent({
     onAddProject: (parentId: string) => void
     onOpenEditor: (path: string, editor: string) => void
     onOpenExplorer: (path: string) => void
+    onUpdateDescription?: (id: string, description: string) => void
+    onCustomize?: (id: string, color?: string, icon?: string) => void
     settings: AppSettings
     showContextMenu?: boolean
 }) {
+    const [isEditingDescription, setIsEditingDescription] = useState(false)
+    const [descriptionValue, setDescriptionValue] = useState(item.description || "")
+    const descriptionInputRef = useRef<HTMLInputElement>(null)
+
+    useEffect(() => {
+        setDescriptionValue(item.description || "")
+    }, [item.description])
+
+    useEffect(() => {
+        if (isEditingDescription && descriptionInputRef.current) {
+            descriptionInputRef.current.focus()
+            descriptionInputRef.current.select()
+        }
+    }, [isEditingDescription])
+
+    const handleDescriptionSave = () => {
+        if (onUpdateDescription) {
+            onUpdateDescription(item.id, descriptionValue.trim())
+        }
+        setIsEditingDescription(false)
+    }
+
+    const handleDescriptionKeyDown = (e: React.KeyboardEvent) => {
+        if (e.key === "Enter") {
+            e.preventDefault()
+            handleDescriptionSave()
+        } else if (e.key === "Escape") {
+            setDescriptionValue(item.description || "")
+            setIsEditingDescription(false)
+        }
+    }
+
     const { className: rowClassName, style: rowStyle, ...rowHandlers } =
         rowProps || {}
-    const row = (
+
+    const rowContent = (
         <div
             className={cn(
                 "flex items-center gap-1 py-1.5 px-2 rounded-md select-none group transition-colors duration-150",
@@ -248,7 +290,7 @@ function TreeItemContent({
             {...rowHandlers}
         >
             <div
-                className="flex items-center gap-1 flex-1 min-w-0"
+                className="flex items-center gap-1 min-w-0 shrink-0"
                 onClick={() => {
                     if (item.isFolder) {
                         onToggleExpand(item.id)
@@ -278,21 +320,49 @@ function TreeItemContent({
                     <span className="w-5" />
                 )}
 
-                {item.isFolder ? (
-                    isExpanded ? (
-                        <FolderIcon className="h-4 w-4 text-muted-foreground fill-current shrink-0" />
-                    ) : (
-                        <FolderIcon className="h-4 w-4 text-muted-foreground fill-current shrink-0" />
-                    )
+                {(() => {
+                    const CustomIcon = item.icon ? (LucideIcons as any)[item.icon] : null
+                    if (CustomIcon) {
+                        return <CustomIcon className="h-4 w-4 shrink-0" style={{ color: item.color }} />
+                    }
+                    if (item.isFolder) {
+                        return <FolderIcon className="h-4 w-4 text-muted-foreground fill-current shrink-0" style={{ color: item.color }} />
+                    }
+                    return <File className="h-4 w-4 text-muted-foreground shrink-0" style={{ color: item.color }} />
+                })()}
+
+                <span className="truncate text-sm font-medium" style={{ color: item.color }}>{item.name}</span>
+            </div>
+
+            <div className="flex-1 min-w-0 flex items-center gap-2 ml-2">
+                {isEditingDescription ? (
+                    <input
+                        ref={descriptionInputRef}
+                        type="text"
+                        value={descriptionValue}
+                        onChange={(e) => setDescriptionValue(e.target.value)}
+                        onBlur={handleDescriptionSave}
+                        onKeyDown={handleDescriptionKeyDown}
+                        onClick={(e) => e.stopPropagation()}
+                        className="flex-1 text-xs bg-accent/50 border border-border rounded px-2 py-0.5 focus:outline-none focus:ring-1 focus:ring-ring min-w-0"
+                        placeholder="Add a description..."
+                    />
                 ) : (
-                    <File className="h-4 w-4 text-muted-foreground shrink-0" />
-                )}
-
-                <span className="truncate text-sm">{item.name}</span>
-
-                {item.path && (
-                    <span className="text-xs text-muted-foreground truncate ml-2 max-w-[200px]">
-                        {item.path}
+                    <span
+                        className={cn(
+                            "text-xs truncate cursor-text transition-colors",
+                            item.description
+                                ? "text-muted-foreground"
+                                : "text-muted-foreground/50 italic opacity-0 group-hover:opacity-100"
+                        )}
+                        onClick={(e) => {
+                            e.stopPropagation()
+                            if (showContextMenu && onUpdateDescription) {
+                                setIsEditingDescription(true)
+                            }
+                        }}
+                    >
+                        {item.description || "Add description..."}
                     </span>
                 )}
             </div>
@@ -300,12 +370,12 @@ function TreeItemContent({
     )
 
     if (!showContextMenu) {
-        return row
+        return rowContent
     }
 
     return (
         <ContextMenu>
-            <ContextMenuTrigger asChild>{row}</ContextMenuTrigger>
+            <ContextMenuTrigger asChild>{rowContent}</ContextMenuTrigger>
             <ContextMenuContent className="w-56">
                 {!item.isFolder && item.path && (
                     <>
@@ -320,8 +390,8 @@ function TreeItemContent({
                             {settings.default_editor === "vscode"
                                 ? "VS Code"
                                 : settings.default_editor === "cursor"
-                                ? "Cursor"
-                                : "Antigravity"}
+                                    ? "Cursor"
+                                    : "Antigravity"}
                         </ContextMenuItem>
                         <ContextMenuSub>
                             <ContextMenuSubTrigger className="gap-2">
@@ -370,6 +440,14 @@ function TreeItemContent({
                             <Trash2 className="h-4 w-4" />
                             Remove
                         </ContextMenuItem>
+                        <ContextMenuSeparator />
+                        <ContextMenuItem
+                            onClick={() => onCustomize?.(item.id, item.color, item.icon)}
+                            className="gap-2"
+                        >
+                            <Palette className="h-4 w-4" />
+                            Customize...
+                        </ContextMenuItem>
                     </>
                 )}
 
@@ -404,6 +482,14 @@ function TreeItemContent({
                             <Trash2 className="h-4 w-4" />
                             Delete
                         </ContextMenuItem>
+                        <ContextMenuSeparator />
+                        <ContextMenuItem
+                            onClick={() => onCustomize?.(item.id, item.color, item.icon)}
+                            className="gap-2"
+                        >
+                            <Palette className="h-4 w-4" />
+                            Customize...
+                        </ContextMenuItem>
                     </>
                 )}
             </ContextMenuContent>
@@ -422,6 +508,8 @@ function SortableTreeRow({
     onAddProject,
     onOpenEditor,
     onOpenExplorer,
+    onUpdateDescription,
+    onCustomize,
     settings,
     isTreeDragging,
     draggingId,
@@ -436,6 +524,8 @@ function SortableTreeRow({
     onAddProject: (parentId: string) => void
     onOpenEditor: (path: string, editor: string) => void
     onOpenExplorer: (path: string) => void
+    onUpdateDescription: (id: string, description: string) => void
+    onCustomize: (id: string, color?: string, icon?: string) => void
     settings: AppSettings
     isTreeDragging: boolean
     draggingId: string | null
@@ -510,9 +600,9 @@ function SortableTreeRow({
                 onAddProject={onAddProject}
                 onOpenEditor={onOpenEditor}
                 onOpenExplorer={onOpenExplorer}
+                onUpdateDescription={onUpdateDescription}
+                onCustomize={onCustomize}
                 settings={settings}
-                isTreeDragging={isTreeDragging}
-                draggingId={draggingId}
             />
         </div>
     )
@@ -529,6 +619,8 @@ export function SortableTree({
     onAddProject,
     onOpenEditor,
     onOpenExplorer,
+    onUpdateDescription,
+    onCustomize,
     settings,
 }: SortableTreeProps) {
     const [activeId, setActiveId] = useState<string | null>(null)
@@ -574,12 +666,12 @@ export function SortableTree({
     const projected =
         activeId && overId
             ? getProjection(
-                  visibleItems,
-                  activeId,
-                  overId,
-                  offsetLeft,
-                  INDENTATION_WIDTH
-              )
+                visibleItems,
+                activeId,
+                overId,
+                offsetLeft,
+                INDENTATION_WIDTH
+            )
             : null
 
     const activeItem = activeId ? itemsById.get(activeId) : null
@@ -633,10 +725,10 @@ export function SortableTree({
             (item) =>
                 item.id === activeIdValue
                     ? {
-                          ...item,
-                          parentId: projected.parentId,
-                          depth: projected.depth,
-                      }
+                        ...item,
+                        parentId: projected.parentId,
+                        depth: projected.depth,
+                    }
                     : item
         )
 
@@ -737,6 +829,8 @@ export function SortableTree({
                                 onAddProject={onAddProject}
                                 onOpenEditor={onOpenEditor}
                                 onOpenExplorer={onOpenExplorer}
+                                onUpdateDescription={onUpdateDescription}
+                                onCustomize={onCustomize}
                                 settings={settings}
                                 isTreeDragging={Boolean(activeId)}
                                 draggingId={activeId}
@@ -760,6 +854,7 @@ export function SortableTree({
                             onAddProject={onAddProject}
                             onOpenEditor={onOpenEditor}
                             onOpenExplorer={onOpenExplorer}
+                            onCustomize={onCustomize}
                             settings={settings}
                             showContextMenu={false}
                         />
