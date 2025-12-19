@@ -16,7 +16,6 @@ import { Plus, FolderPlus } from "lucide-react"
 import { SortableTree } from "./components/SortableTree"
 import { ActionBar } from "./components/ActionBar"
 import { EmptyState } from "./components/EmptyState"
-import { SettingsDialog } from "./components/SettingsDialog"
 import { AddFolderDialog } from "./components/AddFolderDialog"
 import { RenameDialog } from "./components/RenameDialog"
 
@@ -37,7 +36,6 @@ export default function App() {
   })
   const [isLoaded, setIsLoaded] = useState(false)
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set(["root"]))
-  const [settingsOpen, setSettingsOpen] = useState(false)
   const [addFolderOpen, setAddFolderOpen] = useState(false)
   const [renameOpen, setRenameOpen] = useState(false)
   const [newFolderName, setNewFolderName] = useState("")
@@ -128,9 +126,9 @@ export default function App() {
   }, [rootId])
 
   const saveSettings = async (newSettings: AppSettings) => {
+    setSettings(newSettings)
     try {
       await invoke("save_settings", { settings: newSettings })
-      setSettings(newSettings)
     } catch (error) {
       console.error("Failed to save settings:", error)
     }
@@ -220,6 +218,17 @@ export default function App() {
     }
   }
 
+  const handleTreeChange = useCallback(
+    (newTree: ReturnType<typeof buildNestedTree>) => {
+      setItems((prev) => {
+        const next = flattenTree(newTree, prev, rootId)
+        saveData(next)
+        return next
+      })
+    },
+    [rootId, saveData]
+  )
+
   const handleRename = async () => {
     if (!selectedItemId || !renameValue.trim()) return
 
@@ -295,6 +304,11 @@ export default function App() {
     setAddFolderOpen(true)
   }
 
+  const handleEditorChange = (value: string) => {
+    if (value === settings.default_editor) return
+    saveSettings({ ...settings, default_editor: value })
+  }
+
   if (!isLoaded) {
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-background">
@@ -311,7 +325,8 @@ export default function App() {
       <ActionBar
         onAddFolder={() => openAddFolderDialog(rootId)}
         onAddProject={() => handleAddProject(rootId)}
-        onOpenSettings={() => setSettingsOpen(true)}
+        selectedEditor={settings.default_editor}
+        onSelectEditor={handleEditorChange}
       />
 
       <ContextMenu>
@@ -323,12 +338,7 @@ export default function App() {
               <div className="mx-auto max-w-4xl">
                 <SortableTree
                   treeItems={buildNestedTree(items, rootItem.children)}
-                  setTreeItems={(newTree) => {
-                    const newItems = flattenTree(newTree, items, rootId)
-                    setItems(newItems)
-                    saveData(newItems)
-                  }}
-                  level={0}
+                  onTreeChange={handleTreeChange}
                   expandedIds={expandedIds}
                   onToggleExpand={handleToggleExpand}
                   onRename={openRenameDialog}
@@ -360,13 +370,6 @@ export default function App() {
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
-
-      <SettingsDialog
-        open={settingsOpen}
-        onOpenChange={setSettingsOpen}
-        settings={settings}
-        onSaveSettings={saveSettings}
-      />
 
       <AddFolderDialog
         open={addFolderOpen}
